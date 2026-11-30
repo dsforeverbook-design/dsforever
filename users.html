@@ -5,7 +5,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DS FOREVER - Users Management</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="this.onerror=null;this.src='https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'"></script>
+<script type="module">
+window.__dsSupabaseReady = import("https://esm.sh/@supabase/supabase-js@2")
+  .then(module => module.createClient)
+  .catch(error => { console.error("Supabase module load failed:", error); throw error; });
+</script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080d18;color:white;font-family:Arial;padding:15px}
@@ -49,19 +53,22 @@ th{color:#f5c451}
 const URL="https://gplftdgweysvutrfkpni.supabase.co";
 const KEY="sb_publishable_YSRfi0A-OZ2PpeJFOqsRNw_ee5z30VU";
 
-var dsClient = window.supabase
-  ? window.supabase.createClient(URL, KEY)
-  : null;
+var dsClient = null;
 let accessMode = null;
 let backTarget = "admin.html";
 
 async function loadUsers(){
-  if(!dsClient){
-    document.getElementById("status").textContent="Supabase library not loaded";
-    return;
-  }
-
   const status=document.getElementById("status");
+  if(!dsClient){
+    status.textContent="Loading secure connection...";
+    try{
+      const createClient = await window.__dsSupabaseReady;
+      dsClient = createClient(URL, KEY);
+    }catch(error){
+      status.textContent="Could not load Supabase library. Please check internet/CDN access and refresh.";
+      return;
+    }
+  }
   const tbody=document.getElementById("users");
   tbody.innerHTML="";
   status.textContent="Checking your login and permissions...";
@@ -138,6 +145,7 @@ async function loadUsers(){
 function goBack(){ location.href=backTarget; }
 
 async function logout(){
+if(!dsClient){ location.href=backTarget; return; }
 await dsClient.auth.signOut();
 location.href=backTarget;
 }
