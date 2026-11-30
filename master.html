@@ -92,10 +92,10 @@ th{color:var(--gold);position:sticky;top:0;background:#101a2b}.status-open{color
           <div style="background:#0b1425;padding:14px;border-radius:10px">
             <h3>Link Existing User</h3>
             <form id="linkUserForm">
-              <label for="existingUserId">Existing User ID</label><input id="existingUserId" required maxlength="20" placeholder="Enter existing User ID">
+              <label for="existingUserId">Existing Login User ID</label><input id="existingUserId" required maxlength="20" placeholder="e.g. parha1234">
               <button id="linkUserBtn" type="submit" style="margin-top:14px">LINK USER</button>
             </form>
-            <p style="font-size:12px">A user can belong to only one Master at a time. Admin and Master accounts cannot be linked as regular users.</p>
+            <p style="font-size:12px">Enter the user’s login ID (for example, parha1234), not their full name or UUID. A user can belong to only one Master at a time.</p>
           </div>
         </div>
         <div id="userManageStatus" role="status" aria-live="polite" style="margin:12px 0;overflow-wrap:anywhere"></div>
@@ -273,7 +273,7 @@ th{color:var(--gold);position:sticky;top:0;background:#101a2b}.status-open{color
     status.classList.remove("error");
     if(!data?.length){status.textContent="No users assigned to this Master yet.";return;}
     status.textContent="Your assigned users: "+data.length;
-    box.innerHTML=`<table style="min-width:620px"><thead><tr><th>User ID</th><th>Name</th><th>Email alias</th><th>Joined</th></tr></thead><tbody>${data.map(u=>`<tr><td>${esc(u.user_id)}</td><td>${esc(u.full_name||"—")}</td><td>${esc(u.email||"—")}</td><td>${esc(u.created_at?new Date(u.created_at).toLocaleString("en-IN"):"—")}</td></tr>`).join("")}</tbody></table>`;
+    box.innerHTML=`<table style="min-width:520px"><thead><tr><th>Login User ID</th><th>Name</th><th>Joined</th></tr></thead><tbody>${data.map(u=>`<tr><td><strong>${esc(u.username||"—")}</strong></td><td>${esc(u.full_name||"—")}</td><td>${esc(u.created_at?new Date(u.created_at).toLocaleString("en-IN"):"—")}</td></tr>`).join("")}</tbody></table>`;
   }
   async function loadReferralLink(){
     const input=$("myReferralLink"), status=$("referralLinkStatus");
@@ -321,10 +321,10 @@ th{color:var(--gold);position:sticky;top:0;background:#101a2b}.status-open{color
   $("linkUserForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const btn=$("linkUserBtn"), userId=$("existingUserId").value.trim().toLowerCase();
-    if(!/^[a-z0-9][a-z0-9._-]{1,18}[a-z0-9]$/.test(userId)){ $("userManageStatus").textContent="Enter a valid existing User ID.";return; }
+    if(!/^[a-z0-9][a-z0-9._-]{1,18}[a-z0-9]$/.test(userId)){ $("userManageStatus").textContent="Enter a valid Login User ID (e.g. parha1234).";return; }
     btn.disabled=true; $("userManageStatus").textContent="Linking existing user…";
     try{
-      const {data,error}=await client.rpc("ds_master_link_existing_user",{p_user_id:userId});
+      const {data,error}=await client.rpc("ds_master_link_existing_user_by_username",{p_username:userId});
       if(error) throw error;
       $("linkUserForm").reset();
       $("userManageStatus").textContent="Existing user linked successfully: "+userId;
